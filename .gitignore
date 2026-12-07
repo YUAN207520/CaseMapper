@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# PyInstaller
+build/
+dist/
+*.manifest
+
+# 应用运行时产物（示例输出）
+examples/output/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store

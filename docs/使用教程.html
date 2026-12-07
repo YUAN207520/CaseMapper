@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CaseMapper 使用教程 | 思维导图测试用例转换工具</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #0ea5e9;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%);
+            --gradient-3: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            --radius: 12px;
+            --radius-lg: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--gray-100);
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .navbar.scrolled {
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: var(--shadow);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 72px;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .nav-logo {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .nav-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .nav-title span {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-link {
+            padding: 10px 18px;
+            color: var(--gray-600);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .nav-cta {
+            padding: 10px 24px;
+            background: var(--gradient-2);
+            color: white;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .nav-cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        /* Hero 首页区域 */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: var(--dark);
+            padding: 120px 24px 80px;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.3), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 60%, rgba(14, 165, 233, 0.2), transparent),
+                radial-gradient(ellipse 50% 30% at 20% 80%, rgba(245, 158, 11, 0.15), transparent);
+        }
+
+        .hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black, transparent);
+        }
+
+        .hero-content {
+            position: relative;
+            text-align: center;
+            max-width: 900px;
+            z-index: 1;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 100px;
+            margin-bottom: 32px;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .hero-badge-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .hero-badge-text {
+            color: var(--primary-light);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .hero-title {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            color: white;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            animation: fadeInUp 0.6s ease 0.1s backwards;
+        }
+
+        .hero-title-gradient {
+            background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 50%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1.1rem, 2vw, 1.35rem);
+            color: var(--gray-400);
+            max-width: 600px;
+            margin: 0 auto 40px;
+            font-weight: 400;
+            animation: fadeInUp 0.6s ease 0.2s backwards;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.6s ease 0.3s backwards;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--gradient-2);
+            color: white;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .hero-stats {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 48px;
+            margin-top: 80px;
+            padding-top: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeInUp 0.6s ease 0.4s backwards;
+        }
+
+        .hero-stat {
+            text-align: center;
+        }
+
+        .hero-stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: white;
+            line-height: 1;
+        }
+
+        .hero-stat-value span {
+            color: var(--primary-light);
+        }
+
+        .hero-stat-label {
+            color: var(--gray-400);
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* 功能特性 */
+        .features {
+            padding: 120px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .section-label {
+            display: inline-block;
+            padding: 6px 16px;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 100px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            color: var(--dark);
+            margin-bottom: 16px;
+        }
+
+        .section-desc {
+            color: var(--gray-500);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            border: 1px solid var(--gray-200);
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+            border-color: transparent;
+        }
+
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .feature-icon.purple { background: rgba(99, 102, 241, 0.1); }
+        .feature-icon.blue { background: rgba(14, 165, 233, 0.1); }
+        .feature-icon.amber { background: rgba(245, 158, 11, 0.1); }
+        .feature-icon.green { background: rgba(16, 185, 129, 0.1); }
+
+        .feature-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 12px;
+        }
+
+        .feature-desc {
+            color: var(--gray-500);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        /* 教程步骤 */
+        .tutorial {
+            padding: 120px 0;
+            background: var(--dark);
+            position: relative;
+        }
+
+        .tutorial-bg {
+            position: absolute;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse 60% 40% at 30% 20%, rgba(99, 102, 241, 0.15), transparent),
+                radial-gradient(ellipse 50% 30% at 70% 80%, rgba(14, 165, 233, 0.1), transparent);
+        }
+
+        .tutorial .section-header {
+            position: relative;
+        }
+
+        .tutorial .section-title {
+            color: white;
+        }
+
+        .tutorial .section-desc {
+            color: var(--gray-400);
+        }
+
+        .steps-container {
+            position: relative;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .step-line {
+            position: absolute;
+            left: 28px;
+            top: 60px;
+            bottom: 60px;
+            width: 2px;
+            background: linear-gradient(180deg, var(--primary), var(--secondary));
+            opacity: 0.3;
+        }
+
+        .step-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius-lg);
+            padding: 32px 32px 32px 80px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .step-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateX(8px);
+        }
+
+        .step-number {
+            position: absolute;
+            left: 12px;
+            top: 32px;
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        .step-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .step-content {
+            color: var(--gray-400);
+            font-size: 0.95rem;
+            line-height: 1.8;
+        }
+
+        .step-content ul {
+            list-style: none;
+            margin-top: 12px;
+        }
+
+        .step-content li {
+            position: relative;
+            padding-left: 24px;
+            margin-bottom: 8px;
+        }
+
+        .step-content li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--primary-light);
+        }
+
+        /* 格式支持 */
+        .formats {
+            padding: 120px 0;
+        }
+
+        .formats-wrapper {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 32px;
+            margin-top: 60px;
+        }
+
+        .format-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            border: 1px solid var(--gray-200);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .format-card:hover {
+            box-shadow: var(--shadow-xl);
+            transform: translateY(-8px);
+        }
+
+        .format-card-icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 24px;
+            background: var(--gradient-1);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+        }
+
+        .format-card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 24px;
+        }
+
+        .format-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .format-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 18px;
+            background: var(--gray-100);
+            border-radius: 100px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--gray-600);
+            transition: all 0.2s ease;
+        }
+
+        .format-tag:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .format-tag.green {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        /* 快捷键 */
+        .shortcuts {
+            padding: 120px 0;
+            background: linear-gradient(180deg, var(--gray-100) 0%, white 100%);
+        }
+
+        .shortcuts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 60px;
+        }
+
+        .shortcut-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            border: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .shortcut-card:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: transparent;
+        }
+
+        .shortcut-keys {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            height: 44px;
+            padding: 0 12px;
+            background: var(--dark);
+            color: white;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 8px;
+            box-shadow: 0 2px 0 0 var(--dark-light);
+        }
+
+        .shortcut-info {
+            flex: 1;
+        }
+
+        .shortcut-title {
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 4px;
+        }
+
+        .shortcut-desc {
+            font-size: 0.9rem;
+            color: var(--gray-500);
+        }
+
+        /* 结构规范 */
+        .structure {
+            padding: 120px 0;
+        }
+
+        .structure-diagram {
+            background: var(--dark);
+            border-radius: var(--radius-lg);
+            padding: 48px;
+            margin-top: 48px;
+            overflow-x: auto;
+        }
+
+        .structure-tree {
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 2;
+            color: var(--gray-300);
+            white-space: pre;
+        }
+
+        .tree-root { color: var(--primary-light); font-weight: 600; }
+        .tree-module { color: var(--secondary); font-weight: 500; }
+        .tree-case { color: var(--accent); font-weight: 500; }
+        .tree-detail { color: var(--success); }
+
+        .structure-table {
+            width: 100%;
+            margin-top: 32px;
+            border-collapse: collapse;
+            background: white;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .structure-table th,
+        .structure-table td {
+            padding: 18px 24px;
+            text-align: left;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .structure-table th {
+            background: var(--dark);
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .structure-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .structure-table tr:hover td {
+            background: var(--gray-100);
+        }
+
+        .level-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .level-1 { background: rgba(99, 102, 241, 0.1); color: var(--primary); }
+        .level-2 { background: rgba(14, 165, 233, 0.1); color: var(--secondary); }
+        .level-3 { background: rgba(245, 158, 11, 0.1); color: var(--accent); }
+        .level-4 { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+
+        /* FAQ */
+        .faq {
+            padding: 120px 0;
+            background: var(--gray-100);
+        }
+
+        .faq-list {
+            max-width: 800px;
+            margin: 60px auto 0;
+        }
+
+        .faq-item {
+            background: white;
+            border-radius: var(--radius);
+            margin-bottom: 12px;
+            border: 1px solid var(--gray-200);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .faq-item:hover {
+            border-color: var(--primary);
+        }
+
+        .faq-question {
+            width: 100%;
+            padding: 24px;
+            background: none;
+            border: none;
+            text-align: left;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--dark);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            font-family: inherit;
+        }
+
+        .faq-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--gray-100);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .faq-item.active .faq-icon {
+            background: var(--primary);
+            color: white;
+            transform: rotate(45deg);
+        }
+
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .faq-item.active .faq-answer {
+            max-height: 500px;
+        }
+
+        .faq-answer-content {
+            padding: 0 24px 24px;
+            color: var(--gray-600);
+            line-height: 1.8;
+        }
+
+        /* 页脚 */
+        .footer {
+            background: var(--dark);
+            padding: 80px 24px 40px;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 60px;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .footer-logo {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .footer-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .footer-desc {
+            color: var(--gray-400);
+            font-size: 0.95rem;
+            line-height: 1.8;
+            max-width: 360px;
+        }
+
+        .footer-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 20px;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-link {
+            display: block;
+            padding: 8px 0;
+            color: var(--gray-400);
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+        }
+
+        .footer-link:hover {
+            color: var(--primary-light);
+        }
+
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 60px auto 0;
+            padding-top: 32px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .footer-copyright {
+            color: var(--gray-500);
+            font-size: 0.9rem;
+        }
+
+        .footer-version {
+            color: var(--gray-500);
+            font-size: 0.85rem;
+        }
+
+        /* 回到顶部 */
+        .back-to-top {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            width: 48px;
+            height: 48px;
+            background: var(--gradient-2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .back-to-top:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.5);
+        }
+
+        /* 动画 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero-stats {
+                flex-direction: column;
+                gap: 32px;
+            }
+
+            .footer-content {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+
+            .step-line {
+                display: none;
+            }
+
+            .step-card {
+                padding-left: 32px;
+            }
+
+            .step-number {
+                position: relative;
+                left: 0;
+                top: 0;
+                margin-bottom: 16px;
+            }
+
+            .structure-diagram {
+                padding: 24px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-brand">
+                <div class="nav-logo">📋</div>
+                <div class="nav-title">Case<span>Mapper</span></div>
+            </a>
+            <div class="nav-links">
+                <a href="#features" class="nav-link">功能特性</a>
+                <a href="#tutorial" class="nav-link">使用教程</a>
+                <a href="#formats" class="nav-link">支持格式</a>
+                <a href="#shortcuts" class="nav-link">快捷键</a>
+                <a href="#faq" class="nav-link">常见问题</a>
+            </div>
+            <a href="#tutorial" class="nav-cta">快速开始</a>
+        </div>
+    </nav>
+
+    <!-- Hero 首页 -->
+    <section class="hero" id="home">
+        <div class="hero-bg"></div>
+        <div class="hero-grid"></div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="hero-badge-dot"></span>
+                <span class="hero-badge-text">v1.0.0 正式版已发布</span>
+            </div>
+            <h1 class="hero-title">
+                思维导图<br>
+                <span class="hero-title-gradient">一键转换测试用例</span>
+            </h1>
+            <p class="hero-subtitle">
+                CaseMapper 是一款专业的测试用例转换工具，支持 XMind、MindManager、EdrawMax 等多种思维导图格式，快速生成标准化 Excel 测试用例表格。
+            </p>
+            <div class="hero-actions">
+                <a href="#tutorial" class="btn btn-primary">
+                    <span>📖</span>
+                    <span>查看教程</span>
+                </a>
+                <a href="#features" class="btn btn-secondary">
+                    <span>✨</span>
+                    <span>功能特性</span>
+                </a>
+            </div>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <div class="hero-stat-value"><span>5</span>+</div>
+                    <div class="hero-stat-label">支持格式</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value"><span>3</span>种</div>
+                    <div class="hero-stat-label">导入方式</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value"><span>100</span>%</div>
+                    <div class="hero-stat-label">本地处理</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 功能特性 -->
+    <section class="features" id="features">
+        <div class="main-content">
+            <div class="section-header">
+                <span class="section-label">✨ 功能特性</span>
+                <h2 class="section-title">强大的转换能力</h2>
+                <p class="section-desc">专为测试工程师设计，让测试用例编写更高效、更规范</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon purple">📥</div>
+                    <h3 class="feature-title">多格式导入</h3>
+                    <p class="feature-desc">支持 XMind、MindManager、EdrawMax 等主流思维导图格式，以及 Excel 文件导入，自动识别格式类型。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon blue">📤</div>
+                    <h3 class="feature-title">标准化输出</h3>
+                    <p class="feature-desc">自动生成规范化的 Excel 测试用例表格，包含模块、标题、前置条件、测试步骤、预期结果等完整字段。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon amber">⌨️</div>
+                    <h3 class="feature-title">全局热键</h3>
+                    <p class="feature-desc">支持 Ctrl+Shift+T 全局快捷键，在任何应用程序中快速呼出软件窗口，无需切换桌面。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon green">📋</div>
+                    <h3 class="feature-title">剪贴板监控</h3>
+                    <p class="feature-desc">智能检测剪贴板中的文件路径，自动弹出提示，一键添加文件进行转换，工作流更顺畅。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon purple">📦</div>
+                    <h3 class="feature-title">批量转换</h3>
+                    <p class="feature-desc">支持多文件队列批量转换，自动按顺序处理，实时显示进度状态，大幅提升工作效率。</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon blue">🎨</div>
+                    <h3 class="feature-title">自定义模板</h3>
+                    <p class="feature-desc">支持导入自定义 Excel 模板，适配不同团队的用例格式规范，灵活满足各类需求。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 使用教程 -->
+    <section class="tutorial" id="tutorial">
+        <div class="tutorial-bg"></div>
+        <div class="main-content">
+            <div class="section-header">
+                <span class="section-label" style="background: rgba(99, 102, 241, 0.2); color: var(--primary-light);">📖 使用教程</span>
+                <h2 class="section-title">三步快速上手</h2>
+                <p class="section-desc">简单直观的操作流程，让测试用例转换变得轻而易举</p>
+            </div>
+            <div class="steps-container">
+                <div class="step-line"></div>
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h3 class="step-title">导入文件</h3>
+                    <div class="step-content">
+                        <p>有三种方式可以导入文件：</p>
+                        <ul>
+                            <li><strong>拖放导入</strong> - 将文件直接拖放到软件窗口</li>
+                            <li><strong>按钮添加</strong> - 点击"添加文件"按钮选择文件</li>
+                            <li><strong>剪贴板导入</strong> - 复制文件路径后软件自动检测</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h3 class="step-title">配置输出</h3>
+                    <div class="step-content">
+                        <p>根据需要配置输出选项：</p>
+                        <ul>
+                            <li>选择输出目录（默认为源文件所在目录）</li>
+                            <li>导入自定义模板（可选）</li>
+                            <li>查看文件队列确认无误</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h3 class="step-title">开始转换</h3>
+                    <div class="step-content">
+                        <p>点击"开始转换"按钮执行转换：</p>
+                        <ul>
+                            <li>实时查看转换进度和状态</li>
+                            <li>转换完成后自动打开输出目录</li>
+                            <li>支持取消当前转换操作</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 支持格式 -->
+    <section class="formats" id="formats">
+        <div class="main-content">
+            <div class="section-header">
+                <span class="section-label">📁 支持格式</span>
+                <h2 class="section-title">广泛的格式兼容</h2>
+                <p class="section-desc">支持主流思维导图软件格式，满足不同用户需求</p>
+            </div>
+            <div class="formats-wrapper">
+                <div class="format-card">
+                    <div class="format-card-icon">📥</div>
+                    <h3 class="format-card-title">输入格式</h3>
+                    <div class="format-tags">
+                        <span class="format-tag">.xmind</span>
+                        <span class="format-tag">.emmx</span>
+                        <span class="format-tag">.mmap</span>
+                        <span class="format-tag">.xlsx</span>
+                        <span class="format-tag">.xls</span>
+                    </div>
+                </div>
+                <div class="format-card">
+                    <div class="format-card-icon">📤</div>
+                    <h3 class="format-card-title">输出格式</h3>
+                    <div class="format-tags">
+                        <span class="format-tag green">.xlsx</span>
+                    </div>
+                    <p style="margin-top: 16px; color: var(--gray-500); font-size: 0.9rem;">标准 Excel 测试用例表格</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 快捷键 -->
+    <section class="shortcuts" id="shortcuts">
+        <div class="main-content">
+            <div class="section-header">
+                <span class="section-label">⌨️ 快捷键</span>
+                <h2 class="section-title">高效的键盘操作</h2>
+                <p class="section-desc">全局热键让您在任何场景下快速呼出软件</p>
+            </div>
+            <div class="shortcuts-grid">
+                <div class="shortcut-card">
+                    <div class="shortcut-keys">
+                        <span class="key">Ctrl</span>
+                        <span class="key">Shift</span>
+                        <span class="key">T</span>
+                    </div>
+                    <div class="shortcut-info">
+                        <div class="shortcut-title">全局呼出窗口</div>
+                        <div class="shortcut-desc">在任意应用程序中快速呼出 CaseMapper</div>
+                    </div>
+                </div>
+                <div class="shortcut-card">
+                    <div class="shortcut-keys">
+                        <span class="key">Ctrl</span>
+                        <span class="key">C</span>
+                    </div>
+                    <div class="shortcut-info">
+                        <div class="shortcut-title">剪贴板导入</div>
+                        <div class="shortcut-desc">复制文件路径后自动触发导入提示</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 思维导图结构规范 -->
+    <section class="structure" id="structure">
+        <div class="main-content">
+            <div class="section-header">
+                <span class="section-label">📐 结构规范</span>
+                <h2 class="section-title">思维导图结构建议</h2>
+                <p class="section-desc">遵循以下结构可获得最佳转换效果</p>
+            </div>
+            <div class="structure-diagram">
+                <pre class="structure-tree"><span class="tree-root">📄 中心主题（根节点，转换时忽略）</span>
+├── <span class="tree-module">📁 模块名称</span> (第1层 → 模块标题)
+│   └── <span class="tree-module">📂 子模块名称</span> (第2层 → 所属模块)
+│       └── <span class="tree-case">📝 用例标题</span> (第3层 → 用例名称)
+│           ├── <span class="tree-detail">前置条件：用户已登录系统</span>
+│           ├── <span class="tree-detail">测试步骤：点击用户头像</span>
+│           └── <span class="tree-detail">预期结果：显示用户信息</span></pre>
+            </div>
+            <table class="structure-table">
+                <thead>
+                    <tr>
+                        <th>层级</th>
+                        <th>内容</th>
+                        <th>对应字段</th>
+                        <th>说明</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="level-badge level-1">1</span></td>
+                        <td>模块名称</td>
+                        <td>模块标题</td>
+                        <td>思维导图的第一级分支</td>
+                    </tr>
+                    <tr>
+                        <td><span class="level-badge level-2">2</span></td>
+                        <td>子模块名称</td>
+                        <td>所属模块</td>
+                        <td>第二级分支，细化模块分类</td>
+                    </tr>
+                    <tr>
+                        <td><span class="level-badge level-3">3</span></td>
+                        <td>用例标题</td>
+                        <td>用例名称</td>
+                        <td>第三级分支，测试用例标题</td>
+                    </tr>
+                    <tr>
+                        <td><span class="level-badge level-4">4</span></td>
+                        <td>详细信息</td>
+                        <td>前置条件/步骤/结果</td>
+                        <td>以"前置条件："、"测试步骤："、"预期结果："开头</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq" id="faq">
+        <div class="main-content">
+            <div class="section-header">
+                <span class="section-label">❓ 常见问题</span>
+                <h2 class="section-title">快速解答您的疑问</h2>
+                <p class="section-desc">以下是用户最常遇到的问题及解决方案</p>
+            </div>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>全局热键不生效怎么办？</span>
+                        <span class="faq-icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            请确保已安装 pynput 库（pip install pynput）。如果热键仍不生效，可能是其他软件占用了相同的快捷键组合，请检查并更改冲突软件的快捷键设置。
+                        </div>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>转换后的 Excel 格式不正确？</span>
+                        <span class="faq-icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            请检查思维导图的结构是否符合规范。建议按照"结构规范"部分的说明调整节点层级。确保用例详情以"前置条件："、"测试步骤："、"预期结果："开头，以便软件正确识别。
+                        </div>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>如何修改输出文件的保存位置？</span>
+                        <span class="faq-icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            默认情况下，输出文件保存在源文件所在目录。您可以在转换前点击"选择输出目录"按钮指定新的保存位置。软件会记住您的选择，下次转换时自动使用该目录。
+                        </div>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>支持批量转换吗？</span>
+                        <span class="faq-icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            支持！您可以一次添加多个文件到队列，然后点击"开始转换"，软件会按顺序自动处理所有文件。每个文件转换完成后会显示状态，方便您了解整体进度。
+                        </div>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>如何使用自定义模板？</span>
+                        <span class="faq-icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            点击"导入模板"按钮选择您的 Excel 模板文件。模板文件应包含表头行，软件会自动识别列结构。模板仅在当前会话有效，关闭软件后会恢复使用默认模板。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div>
+                <div class="footer-brand">
+                    <div class="footer-logo">📋</div>
+                    <div class="footer-name">CaseMapper</div>
+                </div>
+                <p class="footer-desc">
+                    CaseMapper 是一款专业的思维导图测试用例转换工具，致力于让测试用例编写更高效、更规范。
+                </p>
+            </div>
+            <div>
+                <h4 class="footer-title">快速导航</h4>
+                <ul class="footer-links">
+                    <li><a href="#features" class="footer-link">功能特性</a></li>
+                    <li><a href="#tutorial" class="footer-link">使用教程</a></li>
+                    <li><a href="#formats" class="footer-link">支持格式</a></li>
+                    <li><a href="#faq" class="footer-link">常见问题</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="footer-title">更多资源</h4>
+                <ul class="footer-links">
+                    <li><a href="#structure" class="footer-link">结构规范</a></li>
+                    <li><a href="#shortcuts" class="footer-link">快捷键</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p class="footer-copyright">© 2024 CaseMapper. All rights reserved.</p>
+            <p class="footer-version">Version 1.0.0</p>
+        </div>
+    </footer>
+
+    <!-- 回到顶部按钮 -->
+    <button class="back-to-top" id="backToTop">↑</button>
+
+    <!-- JavaScript -->
+    <script>
+        // 导航栏滚动效果
+        const navbar = document.getElementById('navbar');
+        const backToTop = document.getElementById('backToTop');
+        
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+            
+            // 回到顶部按钮显示/隐藏
+            if (window.scrollY > 500) {
+                backToTop.classList.add('visible');
+            } else {
+                backToTop.classList.remove('visible');
+            }
+        });
+        
+        // 回到顶部
+        backToTop.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        
+        // FAQ 折叠功能
+        document.querySelectorAll('.faq-question').forEach(button => {
+            button.addEventListener('click', () => {
+                const item = button.parentElement;
+                const isActive = item.classList.contains('active');
+                
+                // 关闭所有其他项
+                document.querySelectorAll('.faq-item').forEach(i => {
+                    i.classList.remove('active');
+                });
+                
+                // 切换当前项
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+        
+        // 平滑滚动到锚点
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    const offsetTop = target.offsetTop - 80;
+                    window.scrollTo({
+                        top: offsetTop,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
