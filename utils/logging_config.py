@@ -13,6 +13,10 @@ UnicodeEncodeError 并中断业务逻辑（曾导致 Excel 导入静默丢行）
 import logging
 import sys
 
+# 文件日志 handler 是否已创建（全局只创建一次）
+_file_handler_ready = False
+_file_handler = None
+
 
 def setup_console() -> None:
     """让控制台输出对任意字符都安全（不抛 UnicodeEncodeError）。"""
@@ -44,4 +48,36 @@ def get_logger(name: str) -> logging.Logger:
         logger.addHandler(handler)
         logger.setLevel(logging.INFO)
         logger.propagate = False
+        # 所有模块共享同一个文件 handler，保证每个 logger 都能写入文件
+        file_handler = _get_file_handler()
+        if file_handler is not None:
+            logger.addHandler(file_handler)
     return logger
+
+
+def _get_file_handler() -> logging.Handler:
+    """创建（或复用）文件日志 handler。
+
+    打包为 windowed 时 stdout/stderr 不可见，文件日志是唯一的排查手段。
+    """
+    global _file_handler, _file_handler_ready
+    if _file_handler_ready:
+        return _file_handler
+    _file_handler_ready = True
+    try:
+        import os
+        import tempfile
+
+        base = os.environ.get('LOCALAPPDATA') or tempfile.gettempdir()
+        log_dir = os.path.join(base, 'CaseMapper')
+        os.makedirs(log_dir, exist_ok=True)
+        path = os.path.join(log_dir, 'app.log')
+        handler = logging.FileHandler(path, encoding='utf-8')
+        handler.setFormatter(logging.Formatter(
+            '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+        ))
+        _file_handler = handler
+    except OSError:
+        # 无法写文件时安静降级为仅控制台
+        _file_handler = None
+    return _file_handler

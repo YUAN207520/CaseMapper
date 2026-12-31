@@ -70,7 +70,9 @@ def _escape_formula(value) -> str:
     """
     if not isinstance(value, str) or not value:
         return value
-    if value[0] in ('=', '+', '-', '@', '|'):
+    # 前导空白/换行/制表符也要检查：Excel 会忽略它们后按公式解析
+    stripped = value.lstrip()
+    if stripped and stripped[0] in ('=', '+', '-', '@', '|'):
         return "'" + value
     return value
 
@@ -408,7 +410,9 @@ class ExcelExporter:
         
         for row_num in range(1, min(21, ws.max_row + 1)):
             score = 0
-            for col_idx in range(1, 50):
+            # 按模板实际列数扫描（上限 200 防止异常宽表拖慢）
+            scan_cols = min(max(ws.max_column, 1), 200)
+            for col_idx in range(1, scan_cols + 1):
                 header_value = str(ws.cell(row=row_num, column=col_idx).value or '').lower()
                 header_value = header_value.replace('\n', ' ').replace('（', '(').replace('）', ')').replace('\u3000', ' ').replace('：', ':')
                 if not header_value.strip():
@@ -477,8 +481,9 @@ class ExcelExporter:
             keywords = self.COLUMN_KEYWORDS.get(field_name, [])
             found = False
 
-            # 遍历每一列，查找匹配
-            for col_idx in range(1, 50):  # 最多检查50列
+            # 遍历每一列，查找匹配（按模板实际列数，上限 200）
+            scan_cols = min(max(ws.max_column, 1), 200)
+            for col_idx in range(1, scan_cols + 1):
                 # 跳过已被其他字段占用的列
                 if col_idx in used_columns:
                     continue
@@ -850,14 +855,18 @@ class ExcelExporter:
         thin_border = THIN_BORDER
         cell_alignment = CELL_ALIGNMENT
         cell_font = CELL_FONT
-        
-        # 应用到所有新增行
+
+        # 已写数据的列（跳过 None 的模板列可减少约一半的样式计算）
+        # openpyxl 每次设置样式都要对样式对象做哈希/去重，这是大用例量下的主要开销
         for row in range(start_row, start_row + count):
-            for col in range(1, max_col + 1):  # 动态列数
+            for col in range(1, max_col + 1):
                 cell = ws.cell(row=row, column=col)
+                # 空单元格也带上对齐/边框以保持表格外观，但字体开销最大，
+                # 仅在已有内容时设置字体
                 cell.border = thin_border
                 cell.alignment = cell_alignment
-                cell.font = cell_font
+                if cell.value is not None:
+                    cell.font = cell_font
         
         # 自动调整行高以适应多行内容
         self._auto_adjust_row_height(ws, start_row, count, max_col)
@@ -995,23 +1004,27 @@ class ExcelExporter:
         MIN_ROW_HEIGHT = 20.0
         # 最大行高限制（避免行太高）
         MAX_ROW_HEIGHT = 500.0
-        
+
+        # 列宽与列字母只取一次，避免在内层循环中重复计算（大用例量时显著提速）
+        col_widths = {}
+        for col_num in range(1, max_col + 1):
+            col_letter = get_column_letter(col_num)
+            col_widths[col_num] = ws.column_dimensions[col_letter].width or 15
+
         for row_num in range(start_row, start_row + count):
             max_lines = 1
-            
+
             # 检查该行所有单元格，找出最多的行数
             for col_num in range(1, max_col + 1):
                 cell = ws.cell(row=row_num, column=col_num)
                 cell_value = str(cell.value) if cell.value else ''
-                
+
                 if cell_value:
-                    # 获取列宽（字符数）
-                    col_letter = get_column_letter(col_num)
-                    col_width = ws.column_dimensions[col_letter].width or 15
-                    
                     # 计算该单元格实际需要的行数
-                    line_count = self._calculate_display_lines(cell_value, col_width)
-                    
+                    line_count = self._calculate_display_lines(
+                        cell_value, col_widths[col_num]
+                    )
+
                     if line_count > max_lines:
                         max_lines = line_count
             

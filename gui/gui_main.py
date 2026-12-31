@@ -18,10 +18,33 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 
 from gui.main_window import MainWindow
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
+
+
+def _install_exception_hook() -> None:
+    """确保未捕获异常被记录，而不是静默终止进程。"""
+    original_hook = sys.excepthook
+
+    def _hook(exc_type, exc_value, exc_tb):
+        try:
+            logger.error(
+                '未捕获异常: %s: %s',
+                exc_type.__name__, exc_value,
+                exc_info=(exc_type, exc_value, exc_tb),
+            )
+        except Exception:
+            pass
+        original_hook(exc_type, exc_value, exc_tb)
+
+    sys.excepthook = _hook
 
 
 def main():
     """主函数"""
+    _install_exception_hook()
+
     # 创建应用程序
     app = QApplication(sys.argv)
     

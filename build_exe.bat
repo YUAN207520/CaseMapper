@@ -13,12 +13,12 @@ python run_build.py
 if %ERRORLEVEL% EQU 0 (
     echo.
     echo ============================================
-    echo   打包成功！生成文件位于 dist\CaseMapper.exe
+    echo   打包成功！生成文件位于 dist\CaseMapper\CaseMapper.exe
     echo ============================================
     echo.
-    if exist "dist\CaseMapper.exe" (
+    if exist "dist\CaseMapper\CaseMapper.exe" (
         echo 正在打开输出目录...
-        explorer "dist"
+        explorer "dist\CaseMapper"
     )
 ) else (
     echo.

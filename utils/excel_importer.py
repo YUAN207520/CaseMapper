@@ -4,6 +4,8 @@ Excel 导入工具模块
 """
 from typing import List, Optional, Tuple
 import os
+import re
+
 import pandas as pd
 from models.test_case import TestCase
 from utils.logging_config import get_logger

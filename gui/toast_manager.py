@@ -170,6 +170,9 @@ class ToastWidget(QWidget):
         # 透明度动画
         self._opacity_animation = QPropertyAnimation(self, b"windowOpacity")
         self._opacity_animation.setDuration(200)
+
+        # 跟踪 finished -> _close_slot 的连接状态，避免重复 connect/错误 disconnect
+        self._close_slot_connected = False
         
     def _setup_timer(self) -> None:
         """设置自动关闭计时器"""
@@ -206,22 +209,27 @@ class ToastWidget(QWidget):
             self._auto_close_timer.stop()
 
         # 只断开自己连接的 close 槽，避免误伤其他信号
-        try:
-            self._slide_animation.finished.disconnect(self._close_slot)
-        except (RuntimeError, TypeError):
-            pass  # 尚未连接时忽略
+        self._disconnect_close_slot()
 
         self._slide_animation.setDirection(QPropertyAnimation.Direction.Backward)
         self._opacity_animation.setStartValue(1.0)
         self._opacity_animation.setEndValue(0.0)
 
         self._slide_animation.finished.connect(self._close_slot)
+        self._close_slot_connected = True
         self._slide_animation.start()
         self._opacity_animation.start()
 
+    def _disconnect_close_slot(self) -> None:
+        """断开 finished -> _close_slot，幂等。"""
+        if not self._close_slot_connected:
+            return
+        self._slide_animation.finished.disconnect(self._close_slot)
+        self._close_slot_connected = False
+
     def _close_slot(self) -> None:
         """滑出动画结束后的关闭处理。"""
-        self._slide_animation.finished.disconnect(self._close_slot)
+        self._disconnect_close_slot()
         self.close()
         
     def _on_close_clicked(self) -> None:

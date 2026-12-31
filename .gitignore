@@ -11,6 +11,13 @@ build/
 dist/
 *.manifest
 
+# Rust
+target/
+rust/target/
+
+# Release archives
+release/
+
 # 应用运行时产物（示例输出）
 examples/output/
 

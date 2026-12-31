@@ -121,8 +121,10 @@ CaseMapper/
 ├── 标准模板/                    # Excel 导出模板
 ├── main.py                     # CLI / GUI 入口
 ├── run_build.py                # 打包脚本
+├── _pack_entry.py              # PyInstaller 图形界面打包入口
 ├── build_exe.bat               # Windows 打包入口
-├── CaseMapper.spec             # PyInstaller 配置（onefile）
+├── CaseMapper.spec             # PyInstaller 配置（onedir）
+├── docs/                       # 使用教程与使用指导（HTML）
 └── requirements.txt
 ```
 
@@ -180,7 +182,7 @@ class TestCase:
 ## 打包
 
 ```bash
-# Windows 一键打包（调用 run_build.py + CaseMapper.spec，产物为单文件 exe）
+# Windows 一键打包（调用 run_build.py + CaseMapper.spec，产物为 dist/CaseMapper/ 目录）
 build_exe.bat
 ```
 

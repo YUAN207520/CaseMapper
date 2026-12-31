@@ -44,6 +44,9 @@ hiddenimports = [
     # 第三方库
     'pynput.keyboard',
     'pynput.mouse',
+    # XML 安全解析（safe_xml.py 中为 try/except 条件导入，显式声明防遗漏）
+    'defusedxml',
+    'defusedxml.ElementTree',
 ]
 
 # 排除不需要的大型模块 - 这是减小的关键！
@@ -125,7 +128,7 @@ excludes = [
 ]
 
 a = Analysis(
-    ['gui\\gui_main.py'],
+    ['_pack_entry.py'],
     pathex=[],
     binaries=binaries,
     datas=datas,
@@ -140,21 +143,18 @@ a = Analysis(
 
 pyz = PYZ(a.pure)
 
-# 单文件模式：所有内容打包到一个 exe 中
+# 多文件（onedir）模式：可执行文件与依赖分开放置。
+# 相比 onefile，启动时无需把全部依赖解压到临时目录，冷启动明显更快。
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
     [],
+    exclude_binaries=True,  # 依赖交给 COLLECT 输出到目录
     name='CaseMapper',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
-    upx_exclude=[],
-    runtime_tmpdir=None,
+    upx=False,  # UPX 压缩易触发杀软误报
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -162,4 +162,14 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon='gui/icon.ico',
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name='CaseMapper',
 )

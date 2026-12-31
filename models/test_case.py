@@ -13,8 +13,11 @@ MAX_TREE_DEPTH = 100
 MAX_TEST_CASES = 9430
 
 # 列表编号分隔正则（模块级预编译，避免重复编译开销）
-# 条件：前面是行首或空白（含全角空格），后面是"数字+分隔符"，且分隔符后不是数字（排除小数）
-_LIST_NUMBER_RE = re.compile(r'(?:(?<=\s)|(?<=\u3000)|(?<=^))(?=\d+[\.、）)](?!\d))')
+# 条件：前面是行首/空白，或条目常用分隔符（中文分号、中英文逗号、句号、中英文右括号）；
+#       后面是"数字+分隔符"，且分隔符后不是数字（排除小数）
+_LIST_NUMBER_RE = re.compile(
+    r'(?:(?<=\s)|(?<=^)|(?<=[；;，,。）（)]))(?=\d+[\.、）)](?!\d))'
+)
 
 
 @dataclass
@@ -73,12 +76,15 @@ def _format_content(content: str) -> str:
     content = content.strip()
     
     # 使用更精确的正则：匹配列表分隔符位置
-    # 条件：前面是行首或空白字符（含全角空格），后面是"数字+分隔符"，且分隔符后不是数字（排除小数）
+    # 条件：前面是行首/空白，或条目常用分隔符（中文分号、中英文逗号、句号、中英文右括号）；
+    #       后面是"数字+分隔符"，且分隔符后不是数字（排除小数）
     # 正则说明：
-    # (?:(?<=\s)|(?<=\u3000)|(?<=^)) - 前面是空白字符、全角空格或行首
+    # (?:(?<=\s)|(?<=^)|(?<=[；;，,。）（)])) - 前面是空白/行首/条目分隔符
     # (?=\d+[\.、）)](?!\d)) - 后面是"数字+分隔符"，且分隔符后不是数字
     parts = _LIST_NUMBER_RE.split(content)
-    parts = [p.strip() for p in parts if p.strip()]
+    # 剥离分隔后被留在上一行末尾的条目分隔符（分号/逗号/句号），使编号列表每行干净
+    parts = [p.strip().rstrip('；;，,。') for p in parts]
+    parts = [p for p in parts if p]
     if len(parts) <= 1:
         return content
     return '\n'.join(parts)
@@ -98,6 +104,10 @@ def _extract_all_paths(root: TreeNode) -> List[List[TreeNode]]:
         RecursionError: 如果树深度超过限制
     """
     all_paths = []
+    # 提前剪枝上限：略高于用例上限，留出无效路径（层级不足）的余量，
+    # 防止宽而深的导图在 DFS 阶段就耗尽内存
+    max_paths = MAX_TEST_CASES * 2
+    truncated = False
     
     def dfs(node: TreeNode, current_path: List[TreeNode], depth: int = 0):
         """
@@ -110,7 +120,14 @@ def _extract_all_paths(root: TreeNode) -> List[List[TreeNode]]:
             
         Raises:
             RecursionError: 如果深度超过限制
+        
+        Returns:
+            无
         """
+        nonlocal truncated
+        if truncated:
+            return
+        
         # 检查深度限制
         if depth > MAX_TREE_DEPTH:
             raise RecursionError(f'思维导图层级过深（超过 {MAX_TREE_DEPTH} 层），请简化结构')
@@ -121,10 +138,14 @@ def _extract_all_paths(root: TreeNode) -> List[List[TreeNode]]:
         # 如果是叶子节点（没有子节点），则当前路径是一条完整路径
         if not node.children:
             all_paths.append(current_path)
+            if len(all_paths) >= max_paths:
+                truncated = True
         else:
             # 递归遍历所有子节点
             for child in node.children:
                 dfs(child, current_path, depth + 1)
+                if truncated:
+                    return
     
     # 从根节点开始递归
     if root:
@@ -229,9 +250,11 @@ def extract_test_cases_from_tree(root: TreeNode, max_cases: int = MAX_TEST_CASES
     except RecursionError as e:
         raise ValueError(str(e))
     
-    # 检查用例数量限制
+    # 检查用例数量限制（提取阶段已提前剪枝，避免内存爆炸）
     if len(all_paths) > max_cases:
-        raise ValueError(f'测试用例数量过多（{len(all_paths)} 个），最大支持 {max_cases} 个')
+        raise ValueError(
+            f'测试用例数量过多（超过 {max_cases} 个），最大支持 {max_cases} 个'
+        )
     
     # 2. 将每条路径转换为测试用例
     test_cases = []

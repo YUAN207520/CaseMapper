@@ -6,11 +6,12 @@ CaseMapper 主界面
 
 import datetime
 import os
+import subprocess
 from functools import partial
 import json
 from typing import Optional, List
 from PySide6.QtCore import (
-    Qt, Signal, Slot, QThread, QTimer, QSize, QSettings, QRect
+    Qt, Signal, Slot, QThread, QTimer, QSize, QSettings, QRect, QUrl
 )
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -18,7 +19,10 @@ from PySide6.QtWidgets import (
     QFileDialog, QProgressBar, QStatusBar, QFrame,
     QComboBox, QMessageBox, QSplitter, QTextEdit, QApplication
 )
-from PySide6.QtGui import QIcon, QDragEnterEvent, QDropEvent, QCursor, QScreen
+from PySide6.QtGui import (
+    QIcon, QDragEnterEvent, QDropEvent, QCursor, QScreen, QDesktopServices,
+    QTextCursor
+)
 from openpyxl import load_workbook
 
 from .hotkey_manager import HotkeyManager
@@ -80,6 +84,7 @@ class ConversionWorker(QThread):
                 return
 
             if self._is_cancelled:
+                self.finished.emit(False, "转换已取消", "")
                 return
 
             self.progress.emit(50, f"已解析 {len(test_cases)} 个测试用例")
@@ -98,6 +103,7 @@ class ConversionWorker(QThread):
 
             # 在生成前再次检查取消状态
             if self._is_cancelled:
+                self.finished.emit(False, "转换已取消", "")
                 return
 
             # 生成输出文件（使用类方法）
@@ -142,6 +148,9 @@ class MainWindow(QMainWindow):
         # 文件队列和转换状态
         self._file_queue: List[str] = []
         self._current_worker: Optional[ConversionWorker] = None
+        self._last_output_path: str = ''  # 最近一次成功转换的输出文件路径
+        self._is_closing: bool = False  # 窗口关闭中标志，阻止残留回调
+        self._max_log_blocks: int = 2000  # 日志文本框最大行数，防止无限增长拖慢界面
         
         # 剪贴板监控状态
         self._clipboard_enabled: bool = True
@@ -255,13 +264,6 @@ class MainWindow(QMainWindow):
         """创建工具栏"""
         layout = QHBoxLayout()
         
-        # 输出格式标签（固定为 Excel 表格）
-        format_label = QLabel("导出格式：Excel 表格")
-        format_label.setStyleSheet("font-weight: bold; color: #2196F3; font-size: 13px;")
-        layout.addWidget(format_label)
-        
-        layout.addSpacing(20)
-        
         # 添加文件按钮
         self._add_btn = QPushButton("  添加文件  ")
         self._add_btn.clicked.connect(self._on_add_files)
@@ -329,6 +331,38 @@ class MainWindow(QMainWindow):
             }
         """)
         layout.addWidget(self._clear_btn)
+        
+        # 转换结果按钮（打开最近一次输出文件所在路径）
+        self._open_result_btn = QPushButton("  转换结果  ")
+        self._open_result_btn.clicked.connect(self._on_open_result)
+        self._open_result_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        self._open_result_btn.setEnabled(False)  # 首次转换成功前禁用
+        self._open_result_btn.setToolTip("打开最近一次转换结果所在的文件夹")
+        self._open_result_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #009688;
+                color: white;
+                font-size: 13px;
+                font-weight: bold;
+                border: none;
+                border-radius: 6px;
+                padding: 8px 16px;
+                min-width: 90px;
+            }
+            QPushButton:hover {
+                background-color: #26A69A;
+                border: 2px solid #4DB6AC;
+            }
+            QPushButton:pressed {
+                background-color: #00796B;
+                border: 2px solid #00695C;
+            }
+            QPushButton:disabled {
+                background-color: #80CBC4;
+                color: #E0F2F1;
+            }
+        """)
+        layout.addWidget(self._open_result_btn)
         
         layout.addStretch()
         
@@ -531,31 +565,51 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(500, self._start_monitors)
         
     def _get_settings_file(self) -> str:
-        """获取设置文件路径"""
-        # 使用 exe 所在目录（打包环境）或项目根目录（开发环境）
-        base_dir = _get_base_dir()
-        config_dir = os.path.join(base_dir, 'config')
-        os.makedirs(config_dir, exist_ok=True)
-        return os.path.join(config_dir, 'settings.json')
-    
-    def _load_settings(self) -> None:
-        """加载设置"""
-        settings_file = self._get_settings_file()
+        """获取可写设置文件路径。
+
+        打包为 onefile 后 _MEIPASS 是每次启动新建的只读临时目录，
+        写入会失败且不持久。这里统一写到用户目录：
+        - Windows: %APPDATA%/CaseMapper/config/settings.json
+        - 其他: ~/.config/CaseMapper/config/settings.json
+        """
+        appdata = os.environ.get('APPDATA')
+        if appdata:
+            base = appdata
+        else:
+            base = os.path.join(os.path.expanduser('~'), '.config')
+        config_dir = os.path.join(base, 'CaseMapper', 'config')
         try:
-            if os.path.exists(settings_file):
+            os.makedirs(config_dir, exist_ok=True)
+        except OSError as e:
+            logger.warning(f"创建配置目录失败，设置将不会持久化: {e}")
+            return ''
+        return os.path.join(config_dir, 'settings.json')
+
+    def _get_default_settings_file(self) -> str:
+        """内置默认配置（随打包分发，只读）。"""
+        return os.path.join(_get_base_dir(), 'config', 'settings.json')
+
+    def _load_settings(self) -> None:
+        """加载设置：优先用户配置，缺失时使用内置默认配置。"""
+        self._clipboard_enabled = True
+        candidates = [self._get_settings_file(), self._get_default_settings_file()]
+        for settings_file in candidates:
+            if not settings_file or not os.path.exists(settings_file):
+                continue
+            try:
                 with open(settings_file, 'r', encoding='utf-8') as f:
                     settings = json.load(f)
-                    if isinstance(settings, dict):
-                        self._clipboard_enabled = settings.get('clipboard_enabled', True)
-                    else:
-                        self._clipboard_enabled = True
-        except (OSError, ValueError, json.JSONDecodeError) as e:
-            logger.warning(f"加载设置失败，使用默认值: {e}")
-            self._clipboard_enabled = True
-    
+                if isinstance(settings, dict):
+                    self._clipboard_enabled = settings.get('clipboard_enabled', True)
+                return
+            except (OSError, ValueError, json.JSONDecodeError) as e:
+                logger.warning(f"加载设置失败({settings_file})，使用默认值: {e}")
+
     def _save_settings(self) -> None:
-        """保存设置"""
+        """保存设置到用户目录。"""
         settings_file = self._get_settings_file()
+        if not settings_file:
+            return
         try:
             settings = {
                 'clipboard_enabled': self._clipboard_enabled
@@ -585,9 +639,21 @@ class MainWindow(QMainWindow):
         self._update_clipboard_button_style()
             
     def _log(self, message: str) -> None:
-        """添加日志"""
+        """添加日志（限制总行数，防止长时间运行后文本框卡顿）"""
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
         self._log_text.append(f"[{timestamp}] {message}")
+        # 超出上限时丢弃最早的日志（QTextEdit 无 setMaximumBlockCount）
+        doc = self._log_text.document()
+        excess = doc.blockCount() - self._max_log_blocks
+        if excess > 0:
+            cursor = QTextCursor(doc)
+            cursor.movePosition(QTextCursor.MoveOperation.Start)
+            cursor.movePosition(
+                QTextCursor.MoveOperation.Down,
+                QTextCursor.MoveMode.KeepAnchor,
+                excess,
+            )
+            cursor.removeSelectedText()
         # 滚动到底部
         scrollbar = self._log_text.verticalScrollBar()
         scrollbar.setValue(scrollbar.maximum())
@@ -626,21 +692,34 @@ class MainWindow(QMainWindow):
         
     def closeEvent(self, event) -> None:
         """关闭事件"""
+        # 标记正在关闭：阻止队列中残留的 QTimer 回调再次启动转换
+        self._is_closing = True
+
         # 停止监控器
         if self._hotkey_manager:
             self._hotkey_manager.stop()
         if self._clipboard_monitor:
             self._clipboard_monitor.stop()
-            
+
         # 取消正在进行的转换（添加超时防止无限等待）
-        if self._current_worker and self._current_worker.isRunning():
-            self._current_worker.cancel()
-            # 等待最多3秒；超时说明线程卡在不可中断的 IO 中
-            if not self._current_worker.wait(3000):
-                logger.warning("转换线程未在 3 秒内退出，强制终止（可能残留未完成的输出文件）")
-                self._current_worker.terminate()
-                self._current_worker.wait(500)
-        
+        if self._current_worker:
+            if self._current_worker.isRunning():
+                self._current_worker.cancel()
+                # 等待最多3秒；超时说明线程卡在不可中断的 IO 中
+                if not self._current_worker.wait(3000):
+                    logger.warning("转换线程未在 3 秒内退出，强制终止（可能残留未完成的输出文件）")
+                    self._current_worker.terminate()
+                    self._current_worker.wait(500)
+            # 释放 QThread 对象，避免 "Destroyed while thread is still running"
+            self._current_worker.deleteLater()
+            self._current_worker = None
+
+        # 关闭所有残留 Toast，避免单例持有已销毁窗口的回调
+        try:
+            self._toast_manager.clear_all()
+        except Exception as e:
+            logger.debug(f"清理 Toast 失败: {e}")
+
         # 清除临时模板（软件关闭后自动移除）
         clear_temp_template()
             
@@ -829,6 +908,8 @@ class MainWindow(QMainWindow):
     @Slot(int, str)
     def _on_progress(self, percent: int, message: str) -> None:
         """进度更新"""
+        if self._is_closing:
+            return
         self._progress_bar.setValue(percent)
         self._progress_bar.setFormat(message)
         self._status_bar.showMessage(message)
@@ -836,6 +917,9 @@ class MainWindow(QMainWindow):
     @Slot(bool, str, str)
     def _on_conversion_finished(self, success: bool, message: str, output_path: str) -> None:
         """转换完成"""
+        if self._is_closing:
+            return
+
         self._progress_bar.setVisible(False)
         self._convert_btn.setVisible(True)
         self._cancel_btn.setVisible(False)
@@ -844,6 +928,10 @@ class MainWindow(QMainWindow):
             self._log(f"✓ {message}")
             self._log(f"  输出文件: {os.path.basename(output_path)}")
             self._toast_manager.show_success(message)
+
+            # 记录输出路径，供「转换结果」按钮使用
+            self._last_output_path = output_path or ''
+            self._open_result_btn.setEnabled(bool(self._last_output_path))
 
             # 从队列移除已转换的文件（按实际路径匹配，而非固定移除第一个）
             if self._current_worker and hasattr(self._current_worker, '_input_path'):
@@ -862,14 +950,20 @@ class MainWindow(QMainWindow):
                 # 使用 functools.partial 避免闭包问题
                 QTimer.singleShot(500, partial(self._start_conversion, output_format))
         else:
-            self._log(f"✗ {message}")
-            self._toast_manager.show_error(message)
+            # 用户主动取消不算失败，不弹错误提示
+            if message == '转换已取消':
+                self._log("转换已取消")
+                # 取消后保留队列，允许用户重新发起转换
+            else:
+                self._log(f"✗ {message}")
+                self._toast_manager.show_error(message)
             
         self._current_worker = None
         
     @Slot(str)
     def _on_error(self, error_msg: str) -> None:
-        """错误处理"""
+        if self._is_closing:
+            return
         self._log(f"错误: {error_msg}")
         self._toast_manager.show_error(error_msg)
         self._progress_bar.setVisible(False)
@@ -881,7 +975,40 @@ class MainWindow(QMainWindow):
         if self._file_queue:
             output_format = 'xlsx'
             QTimer.singleShot(500, partial(self._start_conversion, output_format))
-        
+
+    @Slot()
+    def _on_open_result(self) -> None:
+        """打开最近一次转换结果的路径：在资源管理器中定位到该文件。"""
+        path = self._last_output_path
+        if not path:
+            return
+
+        # 槽函数内的未捕获异常会终止进程，这里统一兜底
+        try:
+            if not os.path.exists(path):
+                self._log(f"输出文件已不存在: {path}")
+                self._toast_manager.show_error("输出文件已被移动或删除，无法定位")
+                self._open_result_btn.setEnabled(False)
+                self._last_output_path = ''
+                return
+
+            # Windows：在资源管理器中选中该文件
+            if sys.platform == 'win32':
+                try:
+                    subprocess.Popen(['explorer', '/select,', os.path.normpath(path)])
+                    return
+                except OSError as e:
+                    logger.debug(f"explorer /select 失败: {e}")
+
+            # 其他平台/回退：打开所在目录
+            folder = os.path.dirname(path)
+            if folder and QDesktopServices.openUrl(QUrl.fromLocalFile(folder)):
+                return
+            self._toast_manager.show_error("无法打开文件所在位置")
+        except Exception as e:
+            logger.warning(f"打开转换结果失败: {e}")
+            self._toast_manager.show_error("无法打开文件所在位置")
+
     # ========== 辅助方法 ==========
     
     def _add_file_to_queue(self, file_path: str) -> None:
@@ -905,7 +1032,7 @@ class MainWindow(QMainWindow):
         
     def _start_conversion(self, output_format: str) -> None:
         """开始转换"""
-        if not self._file_queue:
+        if self._is_closing or not self._file_queue:
             return
             
         input_path = self._file_queue[0]

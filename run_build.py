@@ -17,85 +17,19 @@ def get_size_mb(path):
     return total / (1024 * 1024)
 
 def clean_dist(dist_dir):
-    """清理不需要的大型文件"""
+    """报告产物大小。
+
+    说明：onedir 模式下不必要的 Qt 模块已由 CaseMapper.spec 的 excludes 在
+    打包阶段排除，此处不再做文件级删除——按文件名通配删除 DLL 极易误删
+    PySide6 实际依赖的文件（例如 Qt6Quick 与 QtCore 的共享依赖）。
+    """
     print()
     print("=" * 60)
-    print("  清理不需要的文件...")
+    print("  产物统计")
     print("=" * 60)
-    
-    # 要删除的文件模式（使用 glob 模式匹配完整文件名）
-    patterns_to_remove = [
-        # WebEngine 相关（约 280 MB）
-        '*webengine*', '*WebEngine*',
-        # OpenGL 软件渲染器（约 20 MB）
-        '*opengl32sw*',
-        # FFmpeg 音视频编解码（约 20 MB）
-        '*avcodec*', '*avformat*', '*avutil*', '*swscale*', '*swresample*',
-        # 注意：不删除 OpenBLAS，因为 NumPy 依赖它进行矩阵运算
-        # '*scipy_openblas*',  # 已注释 - NumPy 必需
-        # Qt Quick/QML（动态界面框架）
-        '*Qt6Quick*', '*Qt6Qml*', '*qtquick*', '*qtqml*', '*QtQuick*',
-        # Qt 3D
-        '*Qt63D*', '*qt3d*', '*Qt3D*',
-        # Qt 多媒体
-        '*Qt6Multimedia*', '*qtmultimedia*', '*QtMultimedia*',
-        # Qt Designer
-        '*Qt6Designer*', '*qtdesigner*', '*QtDesigner*',
-        # Qt Help
-        '*Qt6Help*', '*qthelp*',
-        # Qt Location/Positioning
-        '*Qt6Location*', '*Qt6Positioning*',
-        # Qt Sensors
-        '*Qt6Sensors*',
-        # Qt Serial Port
-        '*Qt6SerialPort*',
-        # Qt Bluetooth/NFC
-        '*Qt6Bluetooth*', '*Qt6Nfc*',
-        # Qt Charts
-        '*Qt6Charts*',
-        # Qt SQL
-        '*Qt6Sql*',
-        # Qt XML
-        '*Qt6Xml*',
-        # OpenGL 模块
-        '*QtOpenGL*', '*openglrenderer*',
-        # QML 工具
-        '*qmlls*', '*qmllint*',
-    ]
-    
-    removed_size = 0
-    removed_files = 0
-    
-    for root, dirs, files in os.walk(dist_dir, topdown=False):
-        for f in files:
-            file_path = os.path.join(root, f)
-            should_remove = False
-            
-            for pattern in patterns_to_remove:
-                if fnmatch.fnmatch(f.lower(), pattern.lower()):
-                    should_remove = True
-                    break
-            
-            if should_remove:
-                size = os.path.getsize(file_path) / (1024 * 1024)
-                try:
-                    os.remove(file_path)
-                    removed_size += size
-                    removed_files += 1
-                    print(f"  删除: {f} ({size:.2f} MB)")
-                except Exception as e:
-                    print(f"  无法删除 {f}: {e}")
-        
-        # 删除空目录
-        if not os.listdir(root) and root != dist_dir:
-            try:
-                os.rmdir(root)
-            except OSError:
-                pass
-    
-    print()
-    print(f"删除了 {removed_files} 个文件，共节省 {removed_size:.2f} MB")
-    return removed_size
+    print(f"  目录: {os.path.abspath(dist_dir)}")
+    print(f"  大小: {get_size_mb(dist_dir):.2f} MB")
+    return 0.0
 
 def main():
     print("=" * 60)
@@ -125,20 +59,19 @@ def main():
         dist_dir = os.path.join('dist', 'CaseMapper')
         exe_path = os.path.join(dist_dir, 'CaseMapper.exe')
 
-        # CaseMapper.spec 为 onefile 模式，产物是 dist/CaseMapper.exe
+        # CaseMapper.spec 为 onedir 模式，产物是 dist/CaseMapper/ 目录
         if not os.path.isdir(dist_dir):
             dist_dir = 'dist'
             exe_path = os.path.join(dist_dir, 'CaseMapper.exe')
 
-        # 清理前大小
+        # 产物大小
         size_before = get_size_mb(dist_dir)
         print()
-        print(f"打包完成，初始大小: {size_before:.2f} MB")
+        print(f"打包完成，产物大小: {size_before:.2f} MB")
 
-        # 清理不需要的文件
-        removed = clean_dist(dist_dir)
+        # 统计（不再做文件级删除）
+        clean_dist(dist_dir)
 
-        # 清理后大小
         size_after = get_size_mb(dist_dir)
 
         print()
@@ -146,9 +79,7 @@ def main():
         print("  打包成功！")
         print("=" * 60)
         print()
-        print(f"初始大小: {size_before:.2f} MB")
-        print(f"清理后大小: {size_after:.2f} MB")
-        print(f"节省空间: {removed:.2f} MB")
+        print(f"产物大小: {size_after:.2f} MB")
         print()
 
         if os.path.exists(exe_path):
