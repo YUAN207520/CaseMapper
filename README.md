@@ -2,6 +2,12 @@
 
 将思维导图（XMind / MindMaster / MindManager）中的测试用例转换为标准 Excel 测试用例表。
 
+本仓库包含两个版本：
+
+- **v1.0.0（Python）**：`main.py` 及同名目录，提供 GUI + CLI，发布包为 Windows onedir 可执行程序。
+- **v2.0.0（Rust 重构）**：`rust/` 目录，纯命令行重构版（单文件 ~5MB，无 Python 运行时），
+  与 v1 的解析/导出结果逐字段一致。构建与使用见 [`rust/README.md`](rust/README.md)。
+
 ## 功能特性
 
 - **多格式输入**: XMind（`.xmind`）、MindMaster（`.emmx`）、MindManager（`.mmap`）、Excel（`.xlsx` / `.xls`）
@@ -186,6 +192,14 @@ class TestCase:
 build_exe.bat
 ```
 
+### Rust v2
+
+```bash
+cd rust
+cargo build --release
+# 产物：target/release/casemapper.exe（文件名 casemapper.exe）
+```
+
 ## 依赖
 
 - `defusedxml` - 安全 XML 解析
@@ -193,6 +207,7 @@ build_exe.bat
 - `openpyxl` - Excel 读写与样式
 - `PySide6` - 图形界面
 - `pynput` - 全局热键
+- Rust v2 依赖见 `rust/Cargo.toml`（calamine、umya-spreadsheet、zip、roxmltree、clap 等）
 
 ## 许可证
 
